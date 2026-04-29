@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>발표 평가표</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --purple-50: #EEEDFE; --purple-200: #AFA9EC; --purple-400: #7F77DD;
+    --purple-600: #534AB7; --purple-800: #3C3489;
+    --amber-50: #FAEEDA; --amber-200: #FAC775; --amber-800: #633806;
+    --coral-50: #FAECE7; --coral-200: #F0997B; --coral-800: #4A1B0C;
+    --green-50: #EAF3DE; --green-600: #3B6D11; --green-800: #27500A;
+    --bg: #f7f6ff; --surface: #ffffff; --surface2: #f3f2fb;
+    --text: #1a1830; --text2: #6b6894; --text3: #a09dbe;
+    --border: rgba(127,119,221,0.18); --border2: rgba(127,119,221,0.35);
+    --radius: 14px; --radius-sm: 10px;
+  }
+  body { font-family: -apple-system, 'Pretendard', 'Noto Sans KR', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+  .app { max-width: 480px; margin: 0 auto; padding: 0 0 60px; }
+
+  /* TAB NAV */
+  .tab-nav { display: flex; background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 50; }
+  .tab-btn { flex: 1; padding: 14px 8px; font-size: 14px; font-weight: 600; color: var(--text2); background: none; border: none; cursor: pointer; border-bottom: 2.5px solid transparent; transition: all .18s; }
+  .tab-btn.active { color: var(--purple-600); border-bottom-color: var(--purple-400); }
+
+  /* HEADER */
+  .page-header { padding: 20px 18px 8px; display: flex; align-items: center; gap: 12px; }
+  .page-icon { width: 40px; height: 40px; border-radius: 12px; background: var(--purple-600); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .page-icon svg { width: 22px; height: 22px; fill: white; }
+  .page-header h1 { font-size: 18px; font-weight: 700; color: var(--text); }
+  .page-header p { font-size: 13px; color: var(--text2); margin-top: 2px; }
+
+  /* FORM SECTIONS */
+  .form-section { padding: 0 18px; margin-bottom: 18px; }
+  .sec-title { font-size: 12px; font-weight: 700; color: var(--text3); letter-spacing: .08em; text-transform: uppercase; margin-bottom: 10px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .field-label { font-size: 12px; color: var(--text2); margin-bottom: 5px; font-weight: 500; }
+  .field-label span { color: var(--purple-400); }
+  input[type="text"] { width: 100%; height: 42px; padding: 0 13px; border-radius: var(--radius-sm); border: 1.5px solid var(--border); background: var(--surface); color: var(--text); font-size: 15px; outline: none; transition: border-color .15s; }
+  input[type="text"]:focus { border-color: var(--purple-400); box-shadow: 0 0 0 3px rgba(127,119,221,.15); }
+
+  /* SCORE CARDS */
+  .score-card { background: var(--surface); border-radius: var(--radius); border: 1.5px solid var(--border); padding: 16px; margin-bottom: 10px; transition: border-color .15s, box-shadow .15s; }
+  .score-card.flash { border-color: var(--purple-400); box-shadow: 0 0 0 3px rgba(127,119,221,.12); }
+  .score-card-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; }
+  .score-name { font-size: 15px; font-weight: 700; color: var(--text); }
+  .score-badge { font-size: 11px; color: var(--purple-600); background: var(--purple-50); padding: 3px 9px; border-radius: 20px; font-weight: 600; }
+  .score-sub { font-size: 12px; color: var(--text2); margin-bottom: 14px; line-height: 1.5; }
+  .score-display { font-size: 38px; font-weight: 800; color: var(--purple-600); text-align: center; margin-bottom: 10px; line-height: 1; }
+  .score-btns { display: flex; gap: 7px; justify-content: center; }
+  .score-btn { width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid var(--border2); background: var(--surface2); color: var(--text2); font-size: 15px; font-weight: 600; cursor: pointer; transition: all .12s; }
+  .score-btn:hover { background: var(--purple-50); color: var(--purple-600); border-color: var(--purple-200); }
+  .score-btn.sel { background: var(--purple-400); border-color: var(--purple-400); color: white; }
+  .score-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+  /* TOGGLE */
+  .bonus-card { background: var(--surface); border-radius: var(--radius); border: 1.5px dashed var(--purple-200); padding: 14px 16px; margin-bottom: 10px; }
+  .penalty-card { background: var(--surface); border-radius: var(--radius); border: 1.5px dashed #F0997B; padding: 14px 16px; margin-bottom: 10px; }
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; }
+  .toggle-info h3 { font-size: 14px; font-weight: 700; color: var(--text); }
+  .toggle-info p { font-size: 12px; color: var(--text2); margin-top: 3px; line-height: 1.4; }
+  .toggle { width: 48px; height: 26px; background: var(--border2); border-radius: 13px; position: relative; cursor: pointer; transition: background .2s; flex-shrink: 0; border: none; }
+  .toggle.on { background: var(--purple-400); }
+  .toggle.on-red { background: #D85A30; }
+  .toggle-thumb { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: white; transition: left .2s; pointer-events: none; }
+  .toggle.on .toggle-thumb, .toggle.on-red .toggle-thumb { left: 25px; }
+
+  /* TEXTAREA */
+  textarea { width: 100%; min-height: 90px; padding: 11px 13px; border-radius: var(--radius-sm); border: 1.5px solid var(--border); background: var(--surface); color: var(--text); font-size: 14px; font-family: inherit; line-height: 1.6; outline: none; resize: vertical; transition: border-color .15s; }
+  textarea:focus { border-color: var(--purple-400); box-shadow: 0 0 0 3px rgba(127,119,221,.15); }
+
+  /* TOTAL */
+  .total-card { margin: 0 18px 18px; background: var(--purple-600); border-radius: var(--radius); padding: 22px; }
+  .total-label { font-size: 12px; color: var(--purple-200); font-weight: 600; letter-spacing: .05em; margin-bottom: 4px; }
+  .total-num-row { display: flex; align-items: baseline; gap: 4px; }
+  .total-num { font-size: 52px; font-weight: 800; color: white; line-height: 1; }
+  .total-out { font-size: 20px; color: var(--purple-200); }
+  .breakdown { display: flex; margin-top: 18px; border-top: 1px solid rgba(255,255,255,.2); padding-top: 14px; }
+  .bd-item { flex: 1; text-align: center; }
+  .bd-item + .bd-item { border-left: 1px solid rgba(255,255,255,.2); }
+  .bd-name { font-size: 10px; color: var(--purple-200); margin-bottom: 4px; }
+  .bd-score { font-size: 17px; font-weight: 700; color: white; }
+
+  /* BUTTONS */
+  .btn-primary { width: 100%; height: 50px; background: var(--purple-400); color: white; border: none; border-radius: var(--radius); font-size: 15px; font-weight: 700; cursor: pointer; font-family: inherit; transition: background .15s; }
+  .btn-primary:hover { background: var(--purple-600); }
+  .btn-primary:active { transform: scale(.98); }
+  .btn-row { padding: 0 18px; display: flex; gap: 10px; }
+  .btn-secondary { flex: 1; height: 44px; background: var(--surface2); color: var(--purple-600); border: 1.5px solid var(--border2); border-radius: var(--radius-sm); font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit; transition: all .12s; }
+  .btn-secondary:hover { background: var(--purple-50); }
+  .btn-excel { flex: 1; height: 44px; background: var(--green-50); color: var(--green-600); border: 1.5px solid rgba(59,109,17,.25); border-radius: var(--radius-sm); font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit; transition: all .12s; }
+  .btn-excel:hover { background: #d4e8b8; }
+
+  /* DIVIDER */
+  .divider { height: 1px; background: var(--border); margin: 6px 18px 18px; }
+
+  /* LIST */
+  .list-section { padding: 0 18px; }
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--text2); }
+  .empty-state p { font-size: 15px; margin-top: 10px; }
+  .eval-item { background: var(--surface); border-radius: var(--radius); border: 1.5px solid var(--border); padding: 15px; margin-bottom: 10px; cursor: pointer; transition: border-color .15s; }
+  .eval-item:hover { border-color: var(--purple-200); }
+  .eval-item-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .eval-item-name { font-size: 15px; font-weight: 700; }
+  .eval-item-score { font-size: 20px; font-weight: 800; color: var(--purple-600); }
+  .eval-item-team { font-size: 12px; color: var(--text2); margin-bottom: 8px; }
+  .eval-item-bars { display: flex; gap: 6px; }
+  .mini-bar { flex: 1; }
+  .mini-bar-label { font-size: 10px; color: var(--text3); margin-bottom: 3px; }
+  .mini-bar-track { height: 4px; background: var(--surface2); border-radius: 2px; overflow: hidden; }
+  .mini-bar-fill { height: 100%; border-radius: 2px; background: var(--purple-400); transition: width .3s; }
+  .eval-item-comment { font-size: 12px; color: var(--text2); margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); line-height: 1.5; }
+  .eval-item-del { font-size: 12px; color: #D85A30; background: var(--coral-50); border: none; border-radius: 6px; padding: 3px 8px; cursor: pointer; font-family: inherit; }
+  .eval-time { font-size: 11px; color: var(--text3); margin-top: 6px; }
+
+  /* PAGE VISIBILITY */
+  .page { display: none; }
+  .page.active { display: block; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- TAB NAV -->
+  <nav class="tab-nav">
+    <button class="tab-btn active" onclick="showTab('eval')">✏️ 평가 입력</button>
+    <button class="tab-btn" onclick="showTab('list')">📋 평가 목록</button>
+  </nav>
+
+  <!-- ========== PAGE 1: EVAL FORM ========== -->
+  <div id="tab-eval" class="page active">
+
+    <div class="page-header">
+      <div class="page-icon">
+        <svg viewBox="0 0 24 24"><path d="M9 11H7v9h10V11h-2V9a3 3 0 0 0-6 0v2zm2-2a1 1 0 0 1 2 0v2H11V9zM5 11V20a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V11a2 2 0 0 0-2-2h-1V9a5 5 0 0 0-10 0v0H5a2 2 0 0 0-2 2z"/></svg>
+      </div>
+      <div>
+        <h1>발표 평가표</h1>
+        <p>총 40점 + BONUS 1점</p>
+      </div>
+    </div>
+
+    <!-- 기본 정보 -->
+    <div class="form-section">
+      <p class="sec-title">기본 정보</p>
+      <div class="row2">
+        <div>
+          <p class="field-label">학생 이름 <span>*</span></p>
+          <input type="text" id="student-name" placeholder="홍길동" />
+        </div>
+        <div>
+          <p class="field-label">팀 이름 <span>*</span></p>
+          <input type="text" id="team-name" placeholder="팀명" />
+        </div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- 평가 항목 -->
+    <div class="form-section">
+      <p class="sec-title">평가 항목</p>
+
+      <div class="score-card" id="card-0">
+        <div class="score-card-head">
+          <span class="score-name">✨ 참신성</span>
+          <span class="score-badge">10점 만점</span>
+        </div>
+        <p class="score-sub">트렌드 반영 · 크리에이티브 · 경쟁 브랜드 차별화</p>
+        <div class="score-display" id="val-0">8</div>
+        <div class="score-btns" id="btns-0"></div>
+      </div>
+
+      <div class="score-card" id="card-1">
+        <div class="score-card-head">
+          <span class="score-name">🔗 논리성</span>
+          <span class="score-badge">10점 만점</span>
+        </div>
+        <p class="score-sub">시장·소비자 분석 근거 · IMC 연결성 · 체계</p>
+        <div class="score-display" id="val-1">8</div>
+        <div class="score-btns" id="btns-1"></div>
+      </div>
+
+      <div class="score-card" id="card-2">
+        <div class="score-card-head">
+          <span class="score-name">💡 실현가능성</span>
+          <span class="score-badge">10점 만점</span>
+        </div>
+        <p class="score-sub">매체 활용 · 반응 유도 · 실제 실행 가능 수준</p>
+        <div class="score-display" id="val-2">8</div>
+        <div class="score-btns" id="btns-2"></div>
+      </div>
+
+      <div class="score-card" id="card-3">
+        <div class="score-card-head">
+          <span class="score-name">🎤 발표 태도</span>
+          <span class="score-badge">개인 점수</span>
+        </div>
+        <p class="score-sub">목소리·속도 · 시간 준수 · 슬라이드 가독성</p>
+        <div class="score-display" id="val-3">8</div>
+        <div class="score-btns" id="btns-3"></div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- 보너스/패널티 -->
+    <div class="form-section">
+      <p class="sec-title">보너스 &amp; 패널티</p>
+
+      <div class="bonus-card">
+        <div class="toggle-row">
+          <div class="toggle-info">
+            <h3>⭐ BONUS +1점</h3>
+            <p>대본 없이 청중과 눈맞춤하며 발표 완료</p>
+          </div>
+          <button class="toggle" id="bonus-toggle" onclick="toggleBonus()"><div class="toggle-thumb"></div></button>
+        </div>
+      </div>
+
+      <div class="penalty-card">
+        <div class="toggle-row">
+          <div class="toggle-info">
+            <h3 style="color:#993C1D;">⚠️ 대본 읽기 패널티</h3>
+            <p>청중과 눈맞춤 없이 대본만 읽는 경우<br>→ 발표태도 점수 <strong>6점으로 고정</strong></p>
+          </div>
+          <button class="toggle" id="penalty-toggle" onclick="togglePenalty()"><div class="toggle-thumb"></div></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- 코멘트 -->
+    <div class="form-section">
+      <p class="sec-title">코멘트</p>
+      <textarea id="comment" placeholder="피드백 또는 종합 의견을 입력하세요..."></textarea>
+    </div>
+
+    <!-- 총점 -->
+    <div class="total-card">
+      <p class="total-label">총점</p>
+      <div class="total-num-row">
+        <span class="total-num" id="total-num">32</span>
+        <span class="total-out">/ 41점</span>
+      </div>
+      <div class="breakdown">
+        <div class="bd-item"><p class="bd-name">참신성</p><p class="bd-score" id="bd-0">8</p></div>
+        <div class="bd-item"><p class="bd-name">논리성</p><p class="bd-score" id="bd-1">8</p></div>
+        <div class="bd-item"><p class="bd-name">실현가능성</p><p class="bd-score" id="bd-2">8</p></div>
+        <div class="bd-item"><p class="bd-name">발표태도</p><p class="bd-score" id="bd-3">8</p></div>
+        <div class="bd-item"><p class="bd-name">보너스</p><p class="bd-score" id="bd-bonus">+0</p></div>
+      </div>
+    </div>
+
+    <!-- 저장 버튼 -->
+    <div style="padding: 0 18px;">
+      <button class="btn-primary" onclick="saveEval()">평가 저장하기</button>
+    </div>
+
+  </div><!-- /tab-eval -->
+
+
+  <!-- ========== PAGE 2: LIST ========== -->
+  <div id="tab-list" class="page">
+
+    <div class="page-header">
+      <div class="page-icon" style="background:#3B6D11;">
+        <svg viewBox="0 0 24 24"><path d="M3 3h18v2H3V3zm0 4h18v2H3V7zm0 4h12v2H3v-2zm0 4h12v2H3v-2zm0 4h8v2H3v-2z"/></svg>
+      </div>
+      <div>
+        <h1>평가 목록</h1>
+        <p id="list-count">저장된 평가 0건</p>
+      </div>
+    </div>
+
+    <div class="btn-row" style="margin-bottom: 16px;">
+      <button class="btn-secondary" onclick="clearAll()">🗑️ 전체 삭제</button>
+      <button class="btn-excel" onclick="exportExcel()">📊 엑셀로 내보내기</button>
+    </div>
+
+    <div class="list-section" id="eval-list"></div>
+
+  </div><!-- /tab-list -->
+
+</div><!-- /app -->
+
+<script>
+const scores = [8, 8, 8, 8];
+let bonus = false;
+let penalty = false;
+const MIN = 7, MAX = 10;
+let evals = JSON.parse(localStorage.getItem('pres_evals') || '[]');
+
+function showTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach((b, i) => b.classList.toggle('active', (tab === 'eval' ? i === 0 : i === 1)));
+  document.getElementById('tab-eval').classList.toggle('active', tab === 'eval');
+  document.getElementById('tab-list').classList.toggle('active', tab === 'list');
+  if (tab === 'list') renderList();
+}
+
+function buildBtns() {
+  for (let i = 0; i < 4; i++) {
+    const c = document.getElementById('btns-' + i);
+    c.innerHTML = '';
+    for (let v = MIN; v <= MAX; v++) {
+      const b = document.createElement('button');
+      b.className = 'score-btn' + (scores[i] === v ? ' sel' : '');
+      b.textContent = v;
+      b.disabled = (i === 3 && penalty && v !== 6);
+      if (i === 3 && penalty) b.className = 'score-btn' + (v === 6 ? ' sel' : '');
+      b.onclick = (function(idx, val){ return function(){ setScore(idx, val); }; })(i, v);
+      c.appendChild(b);
+    }
+  }
+}
+
+function setScore(idx, val) {
+  if (idx === 3 && penalty) return;
+  scores[idx] = val;
+  document.getElementById('val-' + idx).textContent = val;
+  buildBtns();
+  updateTotal();
+  const card = document.getElementById('card-' + idx);
+  card.classList.add('flash');
+  setTimeout(() => card.classList.remove('flash'), 500);
+}
+
+function toggleBonus() {
+  bonus = !bonus;
+  const t = document.getElementById('bonus-toggle');
+  t.className = 'toggle' + (bonus ? ' on' : '');
+  updateTotal();
+}
+
+function togglePenalty() {
+  penalty = !penalty;
+  const t = document.getElementById('penalty-toggle');
+  t.className = 'toggle' + (penalty ? ' on-red' : '');
+  scores[3] = penalty ? 6 : 8;
+  document.getElementById('val-3').textContent = scores[3];
+  buildBtns();
+  updateTotal();
+}
+
+function updateTotal() {
+  const sum = scores.reduce((a, b) => a + b, 0) + (bonus ? 1 : 0);
+  document.getElementById('total-num').textContent = sum;
+  for (let i = 0; i < 4; i++) document.getElementById('bd-' + i).textContent = scores[i];
+  document.getElementById('bd-bonus').textContent = bonus ? '+1' : '+0';
+}
+
+function resetForm() {
+  scores[0] = scores[1] = scores[2] = scores[3] = 8;
+  bonus = false; penalty = false;
+  document.getElementById('student-name').value = '';
+  document.getElementById('team-name').value = '';
+  document.getElementById('comment').value = '';
+  document.getElementById('bonus-toggle').className = 'toggle';
+  document.getElementById('penalty-toggle').className = 'toggle';
+  buildBtns(); updateTotal();
+}
+
+function saveEval() {
+  const name = document.getElementById('student-name').value.trim();
+  const team = document.getElementById('team-name').value.trim();
+  if (!name || !team) { alert('학생 이름과 팀 이름을 입력해주세요.'); return; }
+  const sum = scores.reduce((a, b) => a + b, 0) + (bonus ? 1 : 0);
+  const entry = {
+    id: Date.now(),
+    name, team,
+    s0: scores[0], s1: scores[1], s2: scores[2], s3: scores[3],
+    bonus: bonus ? 1 : 0,
+    penalty,
+    total: sum,
+    comment: document.getElementById('comment').value.trim(),
+    time: new Date().toLocaleString('ko-KR')
+  };
+  evals.push(entry);
+  localStorage.setItem('pres_evals', JSON.stringify(evals));
+  alert(`✅ "${name}" 평가가 저장되었습니다!\n총점: ${sum}점`);
+  resetForm();
+  showTab('list');
+}
+
+function renderList() {
+  const container = document.getElementById('eval-list');
+  document.getElementById('list-count').textContent = `저장된 평가 ${evals.length}건`;
+  if (evals.length === 0) {
+    container.innerHTML = '<div class="empty-state"><div style="font-size:40px;">📭</div><p>아직 저장된 평가가 없습니다</p></div>';
+    return;
+  }
+  container.innerHTML = evals.slice().reverse().map((e, ri) => {
+    const i = evals.length - 1 - ri;
+    const cats = [
+      { label: '참신성', val: e.s0 },
+      { label: '논리성', val: e.s1 },
+      { label: '실현가능성', val: e.s2 },
+      { label: '발표태도', val: e.s3 }
+    ];
+    const bars = cats.map(c => `
+      <div class="mini-bar">
+        <div class="mini-bar-label">${c.label}</div>
+        <div class="mini-bar-track"><div class="mini-bar-fill" style="width:${(c.val/10)*100}%"></div></div>
+        <div style="font-size:11px;color:var(--text2);margin-top:2px;font-weight:600;">${c.val}</div>
+      </div>`).join('');
+    return `
+    <div class="eval-item">
+      <div class="eval-item-head">
+        <div>
+          <div class="eval-item-name">${e.name}</div>
+          <div class="eval-item-team">📌 ${e.team}${e.bonus ? ' · ⭐ BONUS' : ''}${e.penalty ? ' · ⚠️ 패널티' : ''}</div>
+        </div>
+        <div style="text-align:right;">
+          <div class="eval-item-score">${e.total}점</div>
+          <button class="eval-item-del" onclick="deleteEval(${i}, event)">삭제</button>
+        </div>
+      </div>
+      <div class="eval-item-bars">${bars}</div>
+      ${e.comment ? `<div class="eval-item-comment">💬 ${e.comment}</div>` : ''}
+      <div class="eval-time">${e.time}</div>
+    </div>`;
+  }).join('');
+}
+
+function deleteEval(idx, e) {
+  e.stopPropagation();
+  if (confirm('이 평가를 삭제하시겠습니까?')) {
+    evals.splice(idx, 1);
+    localStorage.setItem('pres_evals', JSON.stringify(evals));
+    renderList();
+  }
+}
+
+function clearAll() {
+  if (evals.length === 0) return alert('삭제할 평가가 없습니다.');
+  if (confirm(`저장된 평가 ${evals.length}건을 모두 삭제하시겠습니까?`)) {
+    evals = [];
+    localStorage.setItem('pres_evals', JSON.stringify(evals));
+    renderList();
+  }
+}
+
+function exportExcel() {
+  if (evals.length === 0) { alert('내보낼 평가 데이터가 없습니다.'); return; }
+
+  const header = [['번호', '학생 이름', '팀 이름', '참신성', '논리성', '실현가능성', '발표태도', '보너스', '총점', '대본패널티', '코멘트', '평가일시']];
+  const rows = evals.map((e, i) => [
+    i + 1, e.name, e.team,
+    e.s0, e.s1, e.s2, e.s3,
+    e.bonus,
+    e.total,
+    e.penalty ? '적용' : '',
+    e.comment || '',
+    e.time
+  ]);
+
+  const wb = XLSX.utils.book_new();
+
+  // 데이터 시트
+  const ws = XLSX.utils.aoa_to_sheet([...header, ...rows]);
+  ws['!cols'] = [
+    {wch:6},{wch:12},{wch:14},
+    {wch:8},{wch:8},{wch:12},{wch:10},
+    {wch:8},{wch:8},{wch:10},{wch:30},{wch:20}
+  ];
+  XLSX.utils.book_append_sheet(wb, ws, '평가결과');
+
+  // 요약 시트
+  const names = evals.map(e => e.name);
+  const totals = evals.map(e => e.total);
+  const avg = (arr) => arr.length ? (arr.reduce((a,b)=>a+b,0)/arr.length).toFixed(1) : '-';
+  const summary = [
+    ['📊 평가 요약'],
+    [],
+    ['총 평가 인원', evals.length + '명'],
+    ['평균 총점', avg(totals) + '점'],
+    ['평균 참신성', avg(evals.map(e=>e.s0)) + '점'],
+    ['평균 논리성', avg(evals.map(e=>e.s1)) + '점'],
+    ['평균 실현가능성', avg(evals.map(e=>e.s2)) + '점'],
+    ['평균 발표태도', avg(evals.map(e=>e.s3)) + '점'],
+    ['보너스 획득', evals.filter(e=>e.bonus).length + '명'],
+    ['패널티 적용', evals.filter(e=>e.penalty).length + '명'],
+    [],
+    ['최고 총점', Math.max(...totals) + '점', names[totals.indexOf(Math.max(...totals))]],
+    ['최저 총점', Math.min(...totals) + '점', names[totals.indexOf(Math.min(...totals))]]
+  ];
+  const ws2 = XLSX.utils.aoa_to_sheet(summary);
+  ws2['!cols'] = [{wch:16},{wch:12},{wch:14}];
+  XLSX.utils.book_append_sheet(wb, ws2, '요약');
+
+  const date = new Date().toISOString().slice(0,10);
+  XLSX.writeFile(wb, `발표평가_${date}.xlsx`);
+}
+
+buildBtns();
+updateTotal();
+</script>
+</body>
+</html>
